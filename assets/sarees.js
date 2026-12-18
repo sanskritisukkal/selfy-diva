@@ -26,5 +26,12 @@ window.SAREES = [
   { file: "saree22.jpeg", fabric: "metallic tissue silk" },
   { file: "saree23.jpeg", fabric: "metallic tissue silk" },
   { file: "saree24.jpeg", fabric: "metallic tissue silk" },
-  { file: "saree25.jpeg", fabric: "metallic tissue silk" }
+  { file: "saree25.jpeg", fabric: "metallic tissue silk" },
+  { file: "saree26.jpeg", fabric: "metallic tissue silk" },
+  { file: "saree27.jpeg", fabric: "organza silk" },
+  { file: "saree28.jpeg", fabric: "organza silk" },
+  { file: "saree29.jpeg", fabric: "organza silk" },
+  { file: "saree30.jpeg", fabric: "raw mango silk" },
+  { file: "saree31.jpeg", fabric: "raw mango silk" },
+  { file: "saree32.jpeg", fabric: "raw mango silk" },
 ];
