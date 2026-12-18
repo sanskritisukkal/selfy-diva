@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Selfy Diva</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #fff; }
+    body { color: #b5122b; font-family: Arial, Helvetica, sans-serif; }
+    header { padding: 22px 4vw 18px; }
+    .brand {
+      color: #b5122b; text-decoration: none; font-size: 18px;
+      font-weight: 600; letter-spacing: .01em; text-transform: lowercase;
+    }
+    main { padding: 10px 4vw 48px; }
+    .gallery {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tile {
+      display: block; width: 100%; aspect-ratio: 3 / 4;
+      overflow: hidden; background: #f5f5f5;
+    }
+    .tile img {
+      display: block; width: 100%; height: 100%; object-fit: cover;
+      transition: transform .35s ease;
+    }
+    .tile:hover img { transform: scale(1.025); }
+    @media (max-width: 900px) {
+      .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    }
+    @media (max-width: 600px) {
+      header { padding: 18px 14px 14px; }
+      main { padding: 8px 10px 32px; }
+      .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="#">selfy diva</a></header>
+  <main>
+    <section class="gallery" id="gallery" aria-label="Saree gallery"></section>
+  </main>
+  <script src="assets/sarees.js"></script>
+  <script>
+    const gallery = document.getElementById("gallery");
+    (window.SAREES || []).forEach((filename) => {
+      const link = document.createElement("a");
+      link.className = "tile";
+      link.href = `assets/sarees/${filename}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const img = document.createElement("img");
+      img.src = `assets/sarees/${filename}`;
+      img.alt = "";
+      img.loading = "lazy";
+      link.appendChild(img);
+      gallery.appendChild(link);
+    });
+  </script>
+</body>
+</html>
