@@ -6,9 +6,10 @@
 <style>
 :root{--paper:#f7f2eb;--ink:#54232c;--wine:#8f263b;--muted:#8c7770;--line:#e7dcd2;--card:#fffdf9}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper)}body{color:var(--ink);font-family:Georgia,'Times New Roman',serif}
-header{padding:30px 4vw 24px;border-bottom:1px solid rgba(116,72,67,.12)}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:30px 4vw 24px;border-bottom:1px solid rgba(116,72,67,.12)}
 .brand{display:inline-block;color:var(--wine);text-decoration:none;font-family:'Palatino Linotype','Book Antiqua',Georgia,serif;font-size:clamp(27px,3vw,36px);font-weight:600;letter-spacing:.045em;line-height:1}
 .brand:after{content:'';display:block;width:34px;height:2px;margin-top:10px;background:#bd8a72}
+.header-meta{display:flex;flex-direction:column;align-items:flex-end;gap:7px;color:var(--muted);font:11px Arial,sans-serif;letter-spacing:.08em;text-align:right}.header-meta .gallery-label{color:var(--wine);font-weight:600;letter-spacing:.12em;text-transform:uppercase}.header-meta .updated-label{letter-spacing:.025em;text-transform:none}
 main{padding:26px 4vw 56px}.toolbar{display:flex;align-items:center;justify-content:flex-end;margin:0 0 18px}
 .filter-label{color:var(--muted);font:11px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-right:10px}
 select{min-width:155px;padding:10px 12px;border:1px solid var(--line);border-radius:2px;color:var(--ink);background:var(--card);font:13px Arial,sans-serif}
@@ -23,11 +24,11 @@ select{min-width:155px;padding:10px 12px;border:1px solid var(--line);border-rad
 .eyebrow{color:#a17d70;font:10px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}.fabric-name{margin:10px 0 0;color:var(--wine);font-size:23px;font-weight:500}
 .close{position:absolute;top:10px;right:10px;z-index:1;width:36px;height:36px;border:0;border-radius:50%;color:var(--ink);background:rgba(255,253,249,.94);font:24px Arial,sans-serif;cursor:pointer}
 @media(max-width:900px){.gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
-@media(max-width:600px){header{padding:23px 16px 18px}main{padding:18px 10px 36px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.toolbar{margin-bottom:13px}.viewer{padding:12px}.viewer-panel{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;max-height:94vh}.viewer-image img{max-height:68vh}.viewer-info{padding:16px 18px 19px;border-left:0;border-top:1px solid var(--line)}.fabric-name{margin-top:6px;font-size:20px}}
+@media(max-width:600px){header{padding:23px 16px 18px}.header-meta{font-size:9px;gap:6px;letter-spacing:.04em}main{padding:18px 10px 36px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.toolbar{margin-bottom:13px}.viewer{padding:12px}.viewer-panel{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;max-height:94vh}.viewer-image img{max-height:68vh}.viewer-info{padding:16px 18px 19px;border-left:0;border-top:1px solid var(--line)}.fabric-name{margin-top:6px;font-size:20px}}
 </style>
 </head>
 <body>
-<header><a class="brand" href="#">selfy diva</a></header>
+<header><a class="brand" href="#">selfy diva</a><div class="header-meta"><div class="gallery-label">Image gallery</div><div class="updated-label">Last updated on: <span id="last-updated">Loading…</span></div></div></header>
 <main><div class="toolbar"><label class="filter-label" for="fabric-filter">Filter by fabric</label><select id="fabric-filter" aria-label="Filter sarees by fabric"><option value="all">All fabrics</option></select></div><section class="gallery" id="gallery" aria-label="Saree gallery"></section></main>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Saree details"><div class="viewer-panel"><button class="close" id="close-viewer" aria-label="Close">&times;</button><div class="viewer-image"><img id="viewer-img" alt="Selected saree"></div><div class="viewer-info"><div class="eyebrow">Fabric</div><div class="fabric-name" id="viewer-fabric">Not added yet</div></div></div></div>
 <script src="assets/sarees.js?v=3"></script>
@@ -37,5 +38,9 @@ const gallery=document.getElementById("gallery"),filter=document.getElementById(
 function showSarees(){gallery.replaceChildren();const visible=sarees.filter(item=>filter.value==="all"||item.fabric===filter.value);if(!visible.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No sarees listed under this fabric yet.";gallery.appendChild(empty);return}visible.forEach(item=>{const button=document.createElement("button");button.className="tile";button.type="button";button.setAttribute("aria-label","View saree details");const img=document.createElement("img");img.src=`assets/sarees/${item.file}`;img.alt="Saree";img.loading="lazy";button.appendChild(img);button.addEventListener("click",()=>{viewerImg.src=img.src;viewerFabric.textContent=item.fabric||"Fabric not added yet";viewer.classList.add("open");document.body.style.overflow="hidden";document.getElementById("close-viewer").focus()});gallery.appendChild(button)})}
 function closeViewer(){viewer.classList.remove("open");document.body.style.overflow=""}
 filter.addEventListener("change",showSarees);document.getElementById("close-viewer").addEventListener("click",closeViewer);viewer.addEventListener("click",event=>{if(event.target===viewer)closeViewer()});document.addEventListener("keydown",event=>{if(event.key==="Escape")closeViewer()});showSarees();
+fetch("https://api.github.com/repos/sanskritisukkal/selfy-diva",{cache:"no-store"})
+  .then(response=>{if(!response.ok)throw new Error("GitHub date unavailable");return response.json()})
+  .then(repo=>{const date=repo.pushed_at?new Date(repo.pushed_at):null;document.getElementById("last-updated").textContent=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unavailable"})
+  .catch(()=>{document.getElementById("last-updated").textContent="Unavailable"});
 </script>
 </body></html>
