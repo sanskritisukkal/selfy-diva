@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Add newly uploaded images to sarees.js
+      - name: Rename new images and update sarees.js
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
@@ -35,29 +35,52 @@ jobs:
           const existing = context.window.SAREES || [];
           const known = new Set(existing.map(item => item.file));
 
-          let changedFiles;
+          let addedPaths;
           if (/^0+$/.test(process.env.BEFORE_SHA || "")) {
-            changedFiles = execFileSync("git", ["ls-tree", "-r", "--name-only", process.env.AFTER_SHA, "--", "assets/sarees"], { encoding: "utf8" }).trim().split("\n");
+            addedPaths = execFileSync("git", ["ls-tree", "-r", "--name-only", process.env.AFTER_SHA, "--", "assets/sarees"], { encoding: "utf8" }).trim().split("\n");
           } else {
-            changedFiles = execFileSync("git", ["diff", "--diff-filter=A", "--name-only", process.env.BEFORE_SHA, process.env.AFTER_SHA, "--", "assets/sarees/"], { encoding: "utf8" }).trim().split("\n");
+            addedPaths = execFileSync("git", ["diff", "--diff-filter=A", "--name-only", process.env.BEFORE_SHA, process.env.AFTER_SHA, "--", "assets/sarees/"], { encoding: "utf8" }).trim().split("\n");
           }
 
-          const imageFiles = changedFiles
+          const newImages = addedPaths
             .filter(Boolean)
             .filter(file => /\.(jpe?g|png|webp|gif)$/i.test(file))
             .filter(file => fs.existsSync(file))
-            .map(file => file.split("/").pop())
-            .filter(file => !known.has(file));
+            .filter(file => !known.has(file.split("/").pop()))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-          if (imageFiles.length === 0) {
-            console.log("No new image files to add.");
+          if (newImages.length === 0) {
+            console.log("No new image files to process.");
             process.exit(0);
           }
 
-          const additions = imageFiles.map(file => ({ file, fabric: "Unspecified" }));
+          // Find the highest saree number already in the manifest or image folder.
+          let highest = 0;
+          for (const item of existing) {
+            const match = /^saree(\d+)\./i.exec(item.file);
+            if (match) highest = Math.max(highest, Number(match[1]));
+          }
+          for (const name of fs.readdirSync("assets/sarees")) {
+            const match = /^saree(\d+)\./i.exec(name);
+            if (match) highest = Math.max(highest, Number(match[1]));
+          }
+
+          const additions = [];
+          for (const source of newImages) {
+            const extension = source.match(/\.[^.]+$/)[0].toLowerCase();
+            const destinationName = `saree${++highest}${extension}`;
+            const destination = `assets/sarees/${destinationName}`;
+            if (fs.existsSync(destination)) {
+              throw new Error(`Refusing to overwrite existing image: ${destination}`);
+            }
+            fs.renameSync(source, destination);
+            additions.push({ file: destinationName, fabric: "Unspecified" });
+            console.log(`Renamed ${source} -> ${destination}`);
+          }
+
           const combined = [...additions, ...existing];
           const output = [
-            "// New uploads are added automatically at the top by GitHub Actions.",
+            "// New uploads are renamed and added automatically at the top by GitHub Actions.",
             "// Replace \"Unspecified\" with the correct fabric when you know it.",
             "window.SAREES = [",
             ...combined.map(item => "  " + JSON.stringify({ file: item.file, fabric: item.fabric || "Unspecified" }) + ","),
@@ -65,17 +88,16 @@ jobs:
             ""
           ].join("\n");
           fs.writeFileSync(manifestPath, output);
-          console.log("Added to the top of sarees.js:", imageFiles.join(", "));
           NODE
 
-      - name: Commit updated manifest
+      - name: Commit renamed images and updated manifest
         run: |
-          if git diff --quiet -- assets/sarees.js; then
-            echo "Manifest already up to date."
+          if git diff --quiet; then
+            echo "No changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/sarees.js
-          git commit -m "Automatically add newly uploaded sarees"
+          git add assets/sarees assets/sarees.js
+          git commit -m "Automatically number new saree uploads"
           git push
