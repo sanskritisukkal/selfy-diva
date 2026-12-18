@@ -34,4 +34,10 @@ window.SAREES = [
   { file: "saree30.jpeg", fabric: "raw mango silk" },
   { file: "saree31.jpeg", fabric: "raw mango silk" },
   { file: "saree32.jpeg", fabric: "raw mango silk" },
+  { file: "saree38.jpeg", fabric: "organza silk" },
+  { file: "saree33.jpeg", fabric: "raw mango silk" },
+  { file: "saree34.jpeg", fabric: "raw mango silk" },
+  { file: "saree35.jpeg", fabric: "raw mango silk" },
+  { file: "saree36.jpeg", fabric: "raw mango silk" },
+  { file: "saree37.jpeg", fabric: "raw mango silk" }
 ];
