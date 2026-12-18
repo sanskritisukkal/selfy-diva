@@ -60,7 +60,9 @@ jobs:
             const match = /^saree(\d+)\./i.exec(item.file);
             if (match) highest = Math.max(highest, Number(match[1]));
           }
+          const newlyAddedSet = new Set(newImages.map(file => file.split("/").pop()));
           for (const name of fs.readdirSync("assets/sarees")) {
+            if (newlyAddedSet.has(name)) continue;
             const match = /^saree(\d+)\./i.exec(name);
             if (match) highest = Math.max(highest, Number(match[1]));
           }
