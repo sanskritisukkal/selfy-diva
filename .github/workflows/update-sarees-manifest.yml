@@ -1,0 +1,81 @@
+name: Add new sarees to gallery manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "assets/sarees/**"
+
+permissions:
+  contents: write
+
+jobs:
+  update-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Add newly uploaded images to sarees.js
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const vm = require("vm");
+          const { execFileSync } = require("child_process");
+
+          const manifestPath = "assets/sarees.js";
+          const context = { window: {} };
+          vm.runInNewContext(fs.readFileSync(manifestPath, "utf8"), context);
+          const existing = context.window.SAREES || [];
+          const known = new Set(existing.map(item => item.file));
+
+          let changedFiles;
+          if (/^0+$/.test(process.env.BEFORE_SHA || "")) {
+            changedFiles = execFileSync("git", ["ls-tree", "-r", "--name-only", process.env.AFTER_SHA, "--", "assets/sarees"], { encoding: "utf8" }).trim().split("\n");
+          } else {
+            changedFiles = execFileSync("git", ["diff", "--diff-filter=A", "--name-only", process.env.BEFORE_SHA, process.env.AFTER_SHA, "--", "assets/sarees/"], { encoding: "utf8" }).trim().split("\n");
+          }
+
+          const imageFiles = changedFiles
+            .filter(Boolean)
+            .filter(file => /\.(jpe?g|png|webp|gif)$/i.test(file))
+            .filter(file => fs.existsSync(file))
+            .map(file => file.split("/").pop())
+            .filter(file => !known.has(file));
+
+          if (imageFiles.length === 0) {
+            console.log("No new image files to add.");
+            process.exit(0);
+          }
+
+          const additions = imageFiles.map(file => ({ file, fabric: "Unspecified" }));
+          const combined = [...additions, ...existing];
+          const output = [
+            "// New uploads are added automatically at the top by GitHub Actions.",
+            "// Replace \"Unspecified\" with the correct fabric when you know it.",
+            "window.SAREES = [",
+            ...combined.map(item => "  " + JSON.stringify({ file: item.file, fabric: item.fabric || "Unspecified" }) + ","),
+            "];",
+            ""
+          ].join("\n");
+          fs.writeFileSync(manifestPath, output);
+          console.log("Added to the top of sarees.js:", imageFiles.join(", "));
+          NODE
+
+      - name: Commit updated manifest
+        run: |
+          if git diff --quiet -- assets/sarees.js; then
+            echo "Manifest already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/sarees.js
+          git commit -m "Automatically add newly uploaded sarees"
+          git push
