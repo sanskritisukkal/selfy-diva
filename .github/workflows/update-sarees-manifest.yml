@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "assets/sarees/**"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,6 +24,7 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: |
           node <<'NODE'
           const fs = require("fs");
@@ -36,7 +38,9 @@ jobs:
           const known = new Set(existing.map(item => item.file));
 
           let addedPaths;
-          if (/^0+$/.test(process.env.BEFORE_SHA || "")) {
+          if (process.env.GITHUB_EVENT_NAME === "workflow_dispatch") {
+            addedPaths = fs.readdirSync("assets/sarees").map(name => `assets/sarees/${name}`);
+          } else if (/^0+$/.test(process.env.BEFORE_SHA || "")) {
             addedPaths = execFileSync("git", ["ls-tree", "-r", "--name-only", process.env.AFTER_SHA, "--", "assets/sarees"], { encoding: "utf8" }).trim().split("\n");
           } else {
             addedPaths = execFileSync("git", ["diff", "--diff-filter=A", "--name-only", process.env.BEFORE_SHA, process.env.AFTER_SHA, "--", "assets/sarees/"], { encoding: "utf8" }).trim().split("\n");
