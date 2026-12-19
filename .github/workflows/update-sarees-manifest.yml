@@ -67,17 +67,27 @@ jobs:
             if (match) highest = Math.max(highest, Number(match[1]));
           }
 
+          // Stage every new upload first so files already named saree39.jpeg
+          // do not collide with the sequential names assigned in this batch.
+          const stagingDir = "/tmp/selfy-diva-new-uploads";
+          fs.mkdirSync(stagingDir, { recursive: true });
+          const staged = newImages.map((source, index) => {
+            const extension = source.match(/\\.[^.]+$/)[0].toLowerCase();
+            const stagedPath = `${stagingDir}/upload-${index}${extension}`;
+            fs.renameSync(source, stagedPath);
+            return { stagedPath, extension, source };
+          });
+
           const additions = [];
-          for (const source of newImages) {
-            const extension = source.match(/\.[^.]+$/)[0].toLowerCase();
-            const destinationName = `saree${++highest}${extension}`;
+          for (const item of staged) {
+            const destinationName = `saree${++highest}${item.extension}`;
             const destination = `assets/sarees/${destinationName}`;
             if (fs.existsSync(destination)) {
               throw new Error(`Refusing to overwrite existing image: ${destination}`);
             }
-            fs.renameSync(source, destination);
+            fs.renameSync(item.stagedPath, destination);
             additions.push({ file: destinationName, fabric: "Unspecified" });
-            console.log(`Renamed ${source} -> ${destination}`);
+            console.log(`Renamed ${item.source} -> ${destination}`);
           }
 
           const combined = [...additions, ...existing];
